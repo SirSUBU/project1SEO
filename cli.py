@@ -22,3 +22,13 @@ handle_add_study_session()
 handle_view_study_sessions()
 run_cli()
 """
+def handle_add_student():
+    """Generate input when adding one student into db"""
+    name = input("Name: ")
+    school = input("School: ")
+    major = input("Major: ")
+    study_style = input("Study style: ")
+    calendar_email = input("Calendar email: ")
+
+    result = databases.add_student(name, school, major, study_style, calendar_email)
+    print(result)
