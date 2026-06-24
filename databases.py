@@ -10,7 +10,8 @@ DATABASE_URL = f"sqlite:///{DATABASE_NAME}"
 engine = db.create_engine(DATABASE_URL)
 metadata = db.MetaData()
 
-
+#for generating, use Table() function
+#also includes value params
 students = db.Table(
     "students",
     metadata,
@@ -22,6 +23,7 @@ students = db.Table(
     db.Column("calendar_email", db.String),
 )
 
+#for F-Key, use .ForeignKey() with table.*value_name* as input
 courses = db.Table(
     "courses",
     metadata,
@@ -187,14 +189,43 @@ def find_students_by_course(course_name):
 
 def add_match(student_id, matched_student_id, match_score, saved=False):
     """Add a match between two students."""
+    with engine.connect() as connection:
+        query = db.text("""
+        INSERT INTO matches (student_id, matched_student_id, match_score, saved)
+        VALUES (:student_id, :matched_student_id, :match_score, :saved);
+        """)
+        connection.execute(query, {"student_id": student_id, "matched_student_id": matched_student_id, "match_score": match_score, "saved": saved})
+        connection.commit()
+
+    return get_saved_matches(student_id)
 
 
 def save_match(match_id):
     """Mark a match as saved."""
+    with engine.connect() as connection:
+        query = db.text("""
+        UPDATE matches
+        SET saved = True
+        WHERE id = :match_id;
+        """)
+        connection.execute(query, {"match_id": match_id})
+        connection.commit()
+
+    return table_to_dataframe("matches")
 
 
 def get_saved_matches(student_id):
     """Query saved matches for one student."""
+    with engine.connect() as connection:
+        query = db.text("""
+        SELECT * FROM matches
+        WHERE student_id = :student_id
+        AND saved = True;
+        """)
+        result = connection.execute(query, {"student_id": student_id}).fetchall()
+
+    return pd.DataFrame(result)
+
 
 
 def add_study_session(student_id, matched_student_id, suggested_time, topic=None):
