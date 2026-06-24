@@ -14,3 +14,15 @@ def scoring(a, b):
 jane = {"name": "john", "school": "UCLA", "major": "CS", "study_style": "quiet", "courses": ["CS111"]}
 john = {"name": "jane", "school": "UCLA", "major": "CS", "study_style": "Loud", "courses": ["CS111", "CS112"]}
 print(scoring(jane, john))
+
+
+def find_matches(target, others):
+    result = []
+    for other in others:
+        if other["name"] == target["name"]:
+            continue
+        s = scoring(target, other)
+        result.append((other["name"], s))
+    result.sort(key=lambda x: x[1], reverse=True)
+    return result
+print(find_matches(jane, [john]))
