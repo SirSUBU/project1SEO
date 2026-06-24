@@ -3,15 +3,15 @@ from pathlib import Path
 import pandas as pd
 import sqlalchemy as db
 
-#instead of using get(), setup own db instance
+# instead of using get(), setup own db instance
 DATABASE_NAME = "studymatch.db"
 DATABASE_URL = f"sqlite:///{DATABASE_NAME}"
 
 engine = db.create_engine(DATABASE_URL)
 metadata = db.MetaData()
 
-#for generating, use Table() function
-#also includes value params
+# for generating, use Table() function
+# also includes value params
 students = db.Table(
     "students",
     metadata,
@@ -23,7 +23,7 @@ students = db.Table(
     db.Column("calendar_email", db.String),
 )
 
-#for F-Key, use .ForeignKey() with table.*value_name* as input
+# for F-Key, use .ForeignKey() with table.*value_name* as input
 courses = db.Table(
     "courses",
     metadata,
@@ -58,6 +58,7 @@ def create_database() -> None:
     metadata.create_all(engine)
 
 
+# NOTE: reset_database() deletes all table data, only use for testing/demo
 def reset_database() -> None:
     """Drop and recreate all tables for testing/demo setup."""
     metadata.drop_all(engine)
@@ -69,6 +70,7 @@ def database_exists() -> bool:
     return Path(DATABASE_NAME).exists()
 
 
+# NOTE: for return that are not into DataFrame, return updated table that function originates from
 def add_student(name, school, major, study_style=None, calendar_email=None):
     """Add one student."""
     with engine.connect() as connection:
@@ -85,20 +87,25 @@ def add_student(name, school, major, study_style=None, calendar_email=None):
 def get_student(student_id):
     """Query one student by ID."""
     with engine.connect() as connection:
-        query = db.text("SELECT * FROM students WHERE id = :student_id;")
+        query = db.text("""
+        SELECT * FROM students
+        WHERE id = :student_id;
+        """)
         result = connection.execute(query, {"student_id": student_id}).fetchall()
-        return pd.DataFrame(result)
+
+    return pd.DataFrame(result)
 
 
 def get_all_students():
     """Query all students."""
     with engine.connect() as connection:
-        query = db.text("SELECT * FROM students;")
-        #does not use a placeholder, no dict needs to pass
+        query = db.text("""
+        SELECT * FROM students;
+        """)
+        # does not use a placeholder, no dict needs to pass
         result = connection.execute(query).fetchall()
 
     return pd.DataFrame(result)
-
 
 
 def update_student(student_id, school=None, major=None, study_style=None):
@@ -106,22 +113,18 @@ def update_student(student_id, school=None, major=None, study_style=None):
     with engine.connect() as connection:
         query = db.text("""
         UPDATE students
-
         SET school = COALESCE(:school, school),
         major = COALESCE(:major, major),
         study_style = COALESCE(:study_style, study_style)
-
         WHERE id = :student_id;
         """)
-        #recall coalesce: replace null with first non null
+        # recall coalesce: replace null with first non null
         connection.execute(query, {"school": school, "major": major, "study_style": study_style, "student_id": student_id})
-        #update query so no return rather commit to db
+        # update query so no return rather commit to db
         connection.commit()
 
-    #testing: return back table to see what changed
+    # testing: return back table to see what changed
     return get_student(student_id)
-
-
 
 
 def add_course(student_id, course_name):
@@ -197,7 +200,8 @@ def add_match(student_id, matched_student_id, match_score, saved=False):
         connection.execute(query, {"student_id": student_id, "matched_student_id": matched_student_id, "match_score": match_score, "saved": saved})
         connection.commit()
 
-    return get_saved_matches(student_id)
+    # NOTE: this returns the full matches table because saved=False would not show in get_saved_matches
+    return table_to_dataframe("matches")
 
 
 def save_match(match_id):
@@ -211,6 +215,7 @@ def save_match(match_id):
         connection.execute(query, {"match_id": match_id})
         connection.commit()
 
+    # in this case get the entire matches table
     return table_to_dataframe("matches")
 
 
@@ -219,7 +224,7 @@ def get_saved_matches(student_id):
     with engine.connect() as connection:
         query = db.text("""
         SELECT * FROM matches
-        WHERE student_id = :student_id
+        WHERE (student_id = :student_id OR matched_student_id = :student_id)
         AND saved = True;
         """)
         result = connection.execute(query, {"student_id": student_id}).fetchall()
@@ -227,18 +232,37 @@ def get_saved_matches(student_id):
     return pd.DataFrame(result)
 
 
-
 def add_study_session(student_id, matched_student_id, suggested_time, topic=None):
     """Add a study session."""
+    with engine.connect() as connection:
+        query = db.text("""
+        INSERT INTO study_sessions (student_id, matched_student_id, suggested_time, topic)
+        VALUES (:student_id, :matched_student_id, :suggested_time, :topic);
+        """)
+        connection.execute(query, {"student_id": student_id, "matched_student_id": matched_student_id, "suggested_time": suggested_time, "topic": topic})
+        connection.commit()
+
+    return get_study_sessions(student_id)
 
 
 def get_study_sessions(student_id):
     """Query study sessions for one student."""
+    with engine.connect() as connection:
+        query = db.text("""
+        SELECT * FROM study_sessions
+        WHERE student_id = :student_id
+        OR matched_student_id = :student_id;
+        """)
+        # NOTE: returns sessions where the student is either person in the study session
+        result = connection.execute(query, {"student_id": student_id}).fetchall()
+
+    return pd.DataFrame(result)
 
 
 def table_to_dataframe(table_name):
     """Read a table into a pandas DataFrame."""
     with engine.connect() as connection:
+        # NOTE: only use table_to_dataframe with table names we wrote, not user input
         query = db.text(f"SELECT * FROM {table_name};")
         results = connection.execute(query).fetchall()
 
