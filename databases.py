@@ -69,6 +69,15 @@ def database_exists() -> bool:
 
 def add_student(name, school, major, study_style=None, calendar_email=None):
     """Add one student."""
+    with engine.connect() as connection:
+        query = db.text("""
+        INSERT INTO students (name, school, major, study_style, calendar_email)
+        VALUES (:name, :school, :major, :study_style, :calendar_email);
+        """)
+        connection.execute(query, {"name": name, "school": school, "major": major, "study_style": study_style, "calendar_email": calendar_email})
+        connection.commit()
+
+    return get_all_students()
 
 
 def get_student(student_id):
@@ -115,23 +124,65 @@ def update_student(student_id, school=None, major=None, study_style=None):
 
 def add_course(student_id, course_name):
     """Add a course for one student."""
+    with engine.connect() as connection:
+        query = db.text("""
+        INSERT INTO courses (student_id, course_name)
+        VALUES (:student_id, :course_name);
+        """)
+        connection.execute(query, {"student_id": student_id, "course_name": course_name})
+        connection.commit()
+
+    return get_student_courses(student_id)
 
 
 def get_student_courses(student_id):
     """Query courses for one student."""
+    with engine.connect() as connection:
+        query = db.text("""
+        SELECT * FROM courses
+        WHERE student_id = :student_id;
+        """)
+        result = connection.execute(query, {"student_id": student_id}).fetchall()
 
+    return pd.DataFrame(result)
 
 
 def find_students_by_school(school):
     """Query students by school."""
+    with engine.connect() as connection:
+        query = db.text("""
+        SELECT * FROM students
+        WHERE school = :school;
+        """)
+        result = connection.execute(query, {"school": school}).fetchall()
+
+    return pd.DataFrame(result)
 
 
 def find_students_by_major(major):
     """Query students by major."""
+    with engine.connect() as connection:
+        query = db.text("""
+        SELECT * FROM students
+        WHERE major = :major;
+        """)
+        result = connection.execute(query, {"major": major}).fetchall()
+
+    return pd.DataFrame(result)
 
 
 def find_students_by_course(course_name):
     """Query students by course name."""
+    with engine.connect() as connection:
+        query = db.text("""
+        SELECT students.*
+        FROM students
+        JOIN courses ON students.id = courses.student_id
+        WHERE courses.course_name = :course_name;
+        """)
+        result = connection.execute(query, {"course_name": course_name}).fetchall()
+
+    return pd.DataFrame(result)
 
 
 def add_match(student_id, matched_student_id, match_score, saved=False):
