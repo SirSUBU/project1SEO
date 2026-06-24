@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 import sqlalchemy as db
 
-
+#instead of using get(), setup own db instance
 DATABASE_NAME = "studymatch.db"
 DATABASE_URL = f"sqlite:///{DATABASE_NAME}"
 
@@ -73,14 +73,44 @@ def add_student(name, school, major, study_style=None, calendar_email=None):
 
 def get_student(student_id):
     """Query one student by ID."""
+    with engine.connect() as connection:
+        query = db.text("SELECT * FROM students WHERE id = :student_id;")
+        result = connection.execute(query, {"student_id": student_id}).fetchall()
+        return pd.DataFrame(result)
 
 
 def get_all_students():
     """Query all students."""
+    with engine.connect() as connection:
+        query = db.text("SELECT * FROM students;")
+        #does not use a placeholder, no dict needs to pass
+        result = connection.execute(query).fetchall()
+
+    return pd.DataFrame(result)
+
 
 
 def update_student(student_id, school=None, major=None, study_style=None):
     """Update one student."""
+    with engine.connect() as connection:
+        query = db.text("""
+        UPDATE students
+
+        SET school = COALESCE(:school, school),
+        major = COALESCE(:major, major),
+        study_style = COALESCE(:study_style, study_style)
+
+        WHERE id = :student_id;
+        """)
+        #recall coalesce: replace null with first non null
+        connection.execute(query, {"school": school, "major": major, "study_style": study_style, "student_id": student_id})
+        #update query so no return rather commit to db
+        connection.commit()
+
+    #testing: return back table to see what changed
+    return get_student(student_id)
+
+
 
 
 def add_course(student_id, course_name):
@@ -89,6 +119,7 @@ def add_course(student_id, course_name):
 
 def get_student_courses(student_id):
     """Query courses for one student."""
+
 
 
 def find_students_by_school(school):
