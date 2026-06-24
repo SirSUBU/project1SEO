@@ -1,4 +1,5 @@
-from genai import generate_ai_study_invite
+from genai import generate_ai_study_invite, generate_ai_study_plan
+
 print(
   generate_ai_study_invite(
     "Tsion",
@@ -6,3 +7,6 @@ print(
     "Friday at 2"
   )
 )
+
+print("\nStudy Plan: \n")
+print(generate_ai_study_plan("CSS 142"))
