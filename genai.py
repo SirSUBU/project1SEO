@@ -37,5 +37,19 @@ def generate_ai_study_invite(name, course, time):
 
   return response.text
 
+def generate_ai_study_plan(course):
+  prompt = f"""
+Write a study plan for {course}.
 
+Requirements: 
+- Use 4 numbered steps.
+- Put each step in its own line.
+- Dont use bold text or markdowns or *
+- Keep it under 80 words
+"""
+  response = client.models.generate_content(
+    model="gemini-2.5-flash",
+    contents=prompt
+  )
 
+  return response.text
