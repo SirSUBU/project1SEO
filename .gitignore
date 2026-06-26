@@ -8,3 +8,4 @@ __pycache__/
 *.pyc
 .env
 _pycache__/
+service_account.json
