@@ -11,9 +11,9 @@ def scoring(a, b):
 
     return score 
             
-jane = {"name": "john", "school": "UCLA", "major": "CS", "study_style": "quiet", "courses": ["CS111"]}
-john = {"name": "jane", "school": "UCLA", "major": "CS", "study_style": "Loud", "courses": ["CS111", "CS112"]}
-print(scoring(jane, john))
+#jane = {"name": "john", "school": "UCLA", "major": "CS", "study_style": "quiet", "courses": ["CS111"]}
+#john = {"name": "jane", "school": "UCLA", "major": "CS", "study_style": "Loud", "courses": ["CS111", "CS112"]}
+#print(scoring(jane, john))
 
 
 def find_matches(target, others):
@@ -26,3 +26,22 @@ def find_matches(target, others):
     result.sort(key=lambda x: x[1], reverse=True)
     return result
 print(find_matches(jane, [john]))
+
+if __name__ == "__main__":
+    jane = {
+        "name": "Jane",
+        "school": "UIC",
+        "major": "Computer Science",
+        "study_style": "quiet review",
+        "courses": ["Intro to Computer Science"],
+    }
+    john = {
+        "name": "John",
+        "school": "UIC",
+        "major": "Computer Science",
+        "study_style": "group practice",
+        "courses": ["Intro to Computer Science", "Calculus I"],
+    }
+
+    print(scoring(jane, john))
+    print(find_matches(jane, [john]))
