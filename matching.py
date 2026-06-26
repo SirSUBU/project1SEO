@@ -25,7 +25,7 @@ def find_matches(target, others):
         result.append((other["name"], s))
     result.sort(key=lambda x: x[1], reverse=True)
     return result
-print(find_matches(jane, [john]))
+#print(find_matches(jane, [john]))
 
 if __name__ == "__main__":
     jane = {
